@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>El taller de palabras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf9f6;--surface:#fff;--border:#e5e2da;--border2:#ccc;
+  --text:#1a1a18;--muted:#6b6860;--hint:#aaa8a0;
+  --blue:#2563eb;--blue-bg:#eff6ff;--blue-text:#1e3a8a;
+  --coral:#c2410c;--coral-bg:#fff7ed;--coral-text:#7c2d12;
+  --green:#15803d;--green-bg:#f0fdf4;--green-text:#14532d;
+  --amber:#b45309;--amber-bg:#fffbeb;
+  --red-bg:#fef2f2;--red-text:#7f1d1d;
+  --radius:10px;--radius-lg:14px;
+}
+body{background:var(--bg);font-family:'Source Sans 3',sans-serif;color:var(--text);min-height:100vh}
+
+/* WELCOME OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(250,249,246,.97);display:flex;align-items:center;justify-content:center;z-index:200;padding:1.5rem}
+.overlay.hidden{display:none}
+.welcome-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2.5rem 2rem;max-width:380px;width:100%;text-align:center}
+.welcome-logo{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;margin-bottom:4px}
+.welcome-logo span{color:var(--coral)}
+.welcome-sub{font-size:14px;color:var(--muted);margin-bottom:2rem;line-height:1.6}
+.welcome-label{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--hint);margin-bottom:8px;display:block;text-align:left}
+.welcome-input{width:100%;padding:10px 14px;font-size:15px;border:1px solid var(--border2);border-radius:var(--radius);font-family:'Playfair Display',serif;background:var(--bg);color:var(--text);outline:none;margin-bottom:12px}
+.welcome-input:focus{border-color:var(--blue)}
+.welcome-btn{width:100%;padding:11px;font-family:'Source Sans 3',sans-serif;font-size:14px;font-weight:500;background:var(--text);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;transition:opacity .15s}
+.welcome-btn:hover{opacity:.85}
+.welcome-err{font-size:12px;color:var(--red-text);margin-bottom:10px;display:none}
+.welcome-err.show{display:block}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+.logo{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;letter-spacing:-.3px}
+.logo span{color:var(--coral)}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.player-badge{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:4px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg)}
+.player-avatar{width:20px;height:20px;border-radius:50%;background:var(--blue-bg);color:var(--blue-text);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0}
+.stat-pill{font-size:12px;font-weight:500;padding:4px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg)}
+.change-btn{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;padding:0;text-decoration:underline}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:1fr 300px;min-height:calc(100vh - 53px)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+.main{padding:1.5rem;border-right:1px solid var(--border)}
+
+/* TABS */
+.tab-row{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:'Source Sans 3',sans-serif;transition:color .15s}
+.tab.active{color:var(--text);border-bottom-color:var(--text)}
+.panel{display:none}.panel.active{display:block}
+.slabel{font-size:10px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--hint);margin-bottom:8px}
+
+/* BUILD ZONE */
+.build-zone{background:var(--bg);border:2px dashed var(--border2);border-radius:var(--radius-lg);min-height:80px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;transition:border-color .15s}
+.build-zone.over{border-color:var(--blue);background:var(--blue-bg)}
+.empty-hint{font-size:13px;color:var(--hint);pointer-events:none}
+.hint-bar{font-size:11px;padding:6px 10px;background:var(--blue-bg);border-radius:var(--radius);border:1px solid #bfdbfe;color:var(--blue-text);display:none;margin-bottom:8px}
+.hint-bar.show{display:block}
+.btn-row{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.btn-primary{padding:9px 20px;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:500;background:var(--text);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.85}
+.btn-sec{padding:9px 14px;font-family:'Source Sans 3',sans-serif;font-size:13px;background:none;border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;color:var(--muted);transition:background .15s}
+.btn-sec:hover{background:var(--border)}
+.fb{font-size:13px;padding:9px 14px;border-radius:var(--radius);display:none;line-height:1.6;margin-bottom:1rem}
+.fb.show{display:block}
+.fb.ok{background:var(--green-bg);color:var(--green-text);border:1px solid #bbf7d0}
+.fb.bad{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+
+/* PIECES */
+.piece{display:inline-flex;flex-direction:column;align-items:center;padding:7px 12px;border-radius:10px;cursor:grab;border:1px solid var(--border2);background:var(--surface);transition:transform .1s;position:relative;user-select:none}
+.piece:active{cursor:grabbing;transform:scale(1.06)}
+.piece.dragging{opacity:.35}
+.piece.prefix{border-top:3px solid var(--blue)}
+.piece.suffix{border-top:3px solid var(--green)}
+.piece.root{border-top:3px solid var(--coral)}
+.pt{font-family:'Playfair Display',serif;font-size:13px;font-weight:700;line-height:1.2;color:var(--text)}
+.pb{font-size:9px;color:var(--muted);margin-top:2px;text-align:center;max-width:72px;line-height:1.3}
+.prm{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--surface);border:1px solid var(--border2);font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.prm:hover{background:var(--red-bg);color:var(--red-text)}
+.piece-variants{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap;justify-content:center}
+.vbtn{font-size:9px;padding:2px 5px;border-radius:4px;border:1px solid var(--border2);background:var(--bg);cursor:pointer;font-family:'Playfair Display',serif;color:var(--muted);transition:background .1s;white-space:nowrap}
+.vbtn:hover,.vbtn.active{background:var(--text);color:#fff;border-color:var(--text)}
+
+/* FILTER */
+.legend{display:flex;gap:14px;margin-bottom:8px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.ldot{width:10px;height:3px;border-radius:2px}
+.filter-row{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.fbtn{padding:4px 11px;font-size:11px;border:1px solid var(--border2);border-radius:99px;background:var(--bg);cursor:pointer;color:var(--muted);font-family:'Source Sans 3',sans-serif}
+.fbtn:hover{background:var(--border)}
+.fbtn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.sinput{padding:4px 11px;font-size:11px;border:1px solid var(--border2);border-radius:99px;background:var(--bg);color:var(--text);font-family:'Source Sans 3',sans-serif;outline:none;width:140px}
+.sinput:focus{border-color:var(--blue)}
+.palette{display:flex;flex-direction:column;gap:10px;max-height:260px;overflow-y:auto;padding-right:4px;margin-bottom:1.5rem}
+.palette::-webkit-scrollbar{width:4px}.palette::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.grow{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.gtag{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--hint);min-width:52px;padding-top:6px}
+
+/* SUGGESTIONS */
+.suggest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:1rem}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;transition:border-color .15s}
+.scard:hover{border-color:var(--blue)}
+.scard-word{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;margin-bottom:5px}
+.scard-pieces{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+.scard-piece{font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--border);background:var(--bg);color:var(--muted)}
+.scard-hint{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px}
+.scard-btn{font-size:11px;padding:5px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:none;cursor:pointer;font-family:'Source Sans 3',sans-serif;color:var(--muted)}
+.scard-btn:hover{background:var(--bg)}
+
+/* RANKING */
+.rank-input-row{display:flex;gap:8px;margin-bottom:1rem;align-items:center;flex-wrap:wrap}
+.rank-input-row input{flex:1;min-width:140px;padding:8px 12px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius);font-family:'Source Sans 3',sans-serif;background:var(--surface);color:var(--text);outline:none}
+.rank-input-row input:focus{border-color:var(--blue)}
+.rank-list{display:flex;flex-direction:column;gap:6px}
+.rank-entry{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.rank-entry.top1{border-color:#fbbf24;background:var(--amber-bg)}
+.rank-entry.me{border-color:var(--blue)}
+.rank-pos{font-size:16px;font-weight:700;width:24px;text-align:center;flex-shrink:0}
+.rank-pos.gold{color:#b45309}.rank-pos.silver{color:#71717a}.rank-pos.bronze{color:#c2410c}
+.rank-name-txt{font-size:14px;font-weight:500;flex:1}
+.rank-stats{font-size:11px;color:var(--muted)}
+.rank-pts{font-size:14px;font-weight:500;color:var(--muted)}
+.rank-fb{font-size:13px;padding:8px 12px;border-radius:var(--radius);display:none;margin-bottom:1rem}
+.rank-fb.show{display:block}
+.rank-fb.ok{background:var(--green-bg);color:var(--green-text)}
+.rank-fb.bad{background:var(--red-bg);color:var(--red-text)}
+
+/* SIDEBAR */
+.sidebar{padding:1.5rem;background:var(--surface)}
+.sidebar-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.25rem}
+.sidebar-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700}
+.count-badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:99px;border:1px solid var(--border);background:var(--bg)}
+.sidebar-player{font-size:11px;color:var(--muted);margin-bottom:1rem}
+.word-list-scroll{max-height:calc(100vh - 180px);overflow-y:auto;padding-right:2px}
+.word-list-scroll::-webkit-scrollbar{width:4px}.word-list-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.word-list{display:flex;flex-direction:column;gap:6px}
+.we{display:flex;align-items:flex-start;justify-content:space-between;background:var(--bg);border-radius:var(--radius);padding:8px 10px;gap:8px;border:1px solid var(--border);animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.wname{font-family:'Playfair Display',serif;font-size:14px;font-weight:700}
+.wbd{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.4}
+.wpts{font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap;padding-top:2px}
+.empty{font-size:12px;color:var(--hint);text-align:center;padding:1.5rem 0;line-height:1.6}
+@media(max-width:800px){.sidebar{border-top:1px solid var(--border)}.main{border-right:none}}
+</style>
+</head>
+<body>
+
+<!-- WELCOME OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="welcome-card">
+    <div class="welcome-logo">Etymos <span>·</span></div>
+    <div class="welcome-sub">El taller de palabras<br>Construye palabras con raíces latinas y griegas</div>
+    <label class="welcome-label" for="welcome-input">¿Cómo te llamas?</label>
+    <input class="welcome-input" id="welcome-input" placeholder="Escribe tu nombre..." maxlength="30" autocomplete="off" onkeydown="if(event.key==='Enter')startSession()"/>
+    <div class="welcome-err" id="welcome-err">Escribe tu nombre para continuar.</div>
+    <button class="welcome-btn" onclick="startSession()">Empezar a jugar</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">Etymos <span>·</span> El taller de palabras</div>
+  <div class="header-right">
+    <div class="player-badge">
+      <div class="player-avatar" id="player-avatar"></div>
+      <span id="player-name-display"></span>
+      <button class="change-btn" onclick="changePlayer()">cambiar</button>
+    </div>
+    <span class="stat-pill">Pts: <b id="pts">0</b></span>
+    <span class="stat-pill">Palabras: <b id="wcount">0</b></span>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="main">
+    <div class="tab-row">
+      <button class="tab active" onclick="switchTab('jugar',this)">Jugar</button>
+      <button class="tab" onclick="switchTab('sugerencias',this)">Sugerencias</button>
+      <button class="tab" onclick="switchTab('ranking',this)">Ranking</button>
+    </div>
+
+    <!-- JUGAR -->
+    <div id="panel-jugar" class="panel active">
+      <p class="slabel">Tu construcción</p>
+      <div class="build-zone" id="build-zone">
+        <span class="empty-hint">Arrastra piezas aquí para construir una palabra</span>
+      </div>
+      <div class="hint-bar" id="hint-bar"></div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="checkWord()">Comprobar palabra ↗</button>
+        <button class="btn-sec" onclick="clearZone()">Limpiar</button>
+      </div>
+      <div class="fb" id="feedback"></div>
+      <p class="slabel">Piezas disponibles — pulsa las variantes para cambiar la forma</p>
+      <div class="legend">
+        <span class="leg"><span class="ldot" style="background:var(--blue)"></span>Prefijo</span>
+        <span class="leg"><span class="ldot" style="background:var(--coral)"></span>Raíz</span>
+        <span class="leg"><span class="ldot" style="background:var(--green)"></span>Sufijo</span>
+      </div>
+      <div class="filter-row">
+        <button class="fbtn active" onclick="setFilter('all',this)">Todas</button>
+        <button class="fbtn" onclick="setFilter('prefix',this)">Prefijos</button>
+        <button class="fbtn" onclick="setFilter('root',this)">Raíces</button>
+        <button class="fbtn" onclick="setFilter('suffix',this)">Sufijos</button>
+        <input class="sinput" id="search-p" placeholder="Buscar pieza..." oninput="renderPalette()"/>
+      </div>
+      <div class="palette" id="palette"></div>
+    </div>
+
+    <!-- SUGERENCIAS -->
+    <div id="panel-sugerencias" class="panel">
+      <p class="slabel" style="margin-bottom:1rem">Combinaciones para explorar</p>
+      <div class="suggest-grid" id="suggest-grid"></div>
+      <button class="btn-sec" onclick="loadSuggestions()">Nuevas sugerencias</button>
+    </div>
+
+    <!-- RANKING -->
+    <div id="panel-ranking" class="panel">
+      <p class="slabel">Tabla de líderes</p>
+      <div class="rank-fb" id="rank-fb"></div>
+      <div class="rank-list" id="rank-list"><p class="empty">Aún no hay puntuaciones.</p></div>
+      <div style="margin-top:1rem">
+        <button class="btn-primary" onclick="saveScore()">Guardar mi puntuación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR: lista personal -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Mis palabras</span>
+      <span class="count-badge" id="count-badge">0</span>
+    </div>
+    <div class="sidebar-player" id="sidebar-player"></div>
+    <div class="word-list-scroll">
+      <div class="word-list" id="word-list">
+        <p class="empty">Las palabras válidas que crees aparecerán aquí.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODEL='claude-sonnet-4-20250514';
+const LS_PLAYER='etymos_player';
+const LS_WORDS='etymos_words_';
+const LS_PTS='etymos_pts_';
+const LS_RANKING='etymos_ranking';
+
+const PIECES=[
+  {id:'a-',text:'a-',variants:['a-','an-'],sub:'negación / sin',type:'prefix'},
+  {id:'ab-',text:'ab-',variants:['ab-','abs-'],sub:'separación',type:'prefix'},
+  {id:'ad-',text:'ad-',variants:['ad-','ac-','af-','al-'],sub:'hacia / junto a',type:'prefix'},
+  {id:'ambi-',text:'ambi-',variants:['ambi-','ambo-'],sub:'ambos',type:'prefix'},
+  {id:'ana-',text:'ana-',variants:['ana-'],sub:'de nuevo / arriba',type:'prefix'},
+  {id:'ante-',text:'ante-',variants:['ante-'],sub:'antes',type:'prefix'},
+  {id:'anti-',text:'anti-',variants:['anti-','ant-'],sub:'contra',type:'prefix'},
+  {id:'apo-',text:'apo-',variants:['apo-','ap-'],sub:'lejos / separación',type:'prefix'},
+  {id:'auto-',text:'auto-',variants:['auto-','aut-'],sub:'por sí mismo',type:'prefix'},
+  {id:'bi-',text:'bi-',variants:['bi-','bis-','bin-'],sub:'dos',type:'prefix'},
+  {id:'cata-',text:'cata-',variants:['cata-','cat-'],sub:'hacia abajo',type:'prefix'},
+  {id:'circun-',text:'circun-',variants:['circun-','circum-'],sub:'alrededor',type:'prefix'},
+  {id:'co-',text:'co-',variants:['co-','con-','com-','col-','cor-'],sub:'junto',type:'prefix'},
+  {id:'contra-',text:'contra-',variants:['contra-','contro-'],sub:'oposición',type:'prefix'},
+  {id:'de-',text:'de-',variants:['de-','des-'],sub:'privación / abajo',type:'prefix'},
+  {id:'dia-',text:'dia-',variants:['dia-','di-'],sub:'a través',type:'prefix'},
+  {id:'dis-',text:'dis-',variants:['dis-','di-'],sub:'dificultad / separación',type:'prefix'},
+  {id:'en-',text:'en-',variants:['en-','em-','endo-'],sub:'dentro de',type:'prefix'},
+  {id:'epi-',text:'epi-',variants:['epi-','ep-'],sub:'sobre / encima',type:'prefix'},
+  {id:'eu-',text:'eu-',variants:['eu-'],sub:'bien / bueno',type:'prefix'},
+  {id:'ex-',text:'ex-',variants:['ex-','e-','ec-','ef-'],sub:'fuera',type:'prefix'},
+  {id:'extra-',text:'extra-',variants:['extra-','extro-'],sub:'más allá',type:'prefix'},
+  {id:'hemi-',text:'hemi-',variants:['hemi-'],sub:'mitad',type:'prefix'},
+  {id:'hiper-',text:'hiper-',variants:['hiper-'],sub:'exceso / sobre',type:'prefix'},
+  {id:'hipo-',text:'hipo-',variants:['hipo-','hip-'],sub:'debajo / defecto',type:'prefix'},
+  {id:'homo-',text:'homo-',variants:['homo-','hom-'],sub:'igual / mismo',type:'prefix'},
+  {id:'hetero-',text:'hetero-',variants:['hetero-','heter-'],sub:'diferente',type:'prefix'},
+  {id:'in-',text:'in-',variants:['in-','im-','il-','ir-'],sub:'negación / dentro',type:'prefix'},
+  {id:'infra-',text:'infra-',variants:['infra-'],sub:'por debajo',type:'prefix'},
+  {id:'inter-',text:'inter-',variants:['inter-','entre-'],sub:'entre',type:'prefix'},
+  {id:'intra-',text:'intra-',variants:['intra-'],sub:'dentro de',type:'prefix'},
+  {id:'macro-',text:'macro-',variants:['macro-','macr-'],sub:'grande',type:'prefix'},
+  {id:'mal-',text:'mal-',variants:['mal-','male-'],sub:'malo / defecto',type:'prefix'},
+  {id:'mega-',text:'mega-',variants:['mega-','megalo-'],sub:'muy grande',type:'prefix'},
+  {id:'meta-',text:'meta-',variants:['meta-','met-'],sub:'más allá / cambio',type:'prefix'},
+  {id:'micro-',text:'micro-',variants:['micro-','micr-'],sub:'pequeño',type:'prefix'},
+  {id:'mono-',text:'mono-',variants:['mono-','mon-'],sub:'uno solo',type:'prefix'},
+  {id:'multi-',text:'multi-',variants:['multi-','pluri-'],sub:'muchos',type:'prefix'},
+  {id:'neo-',text:'neo-',variants:['neo-','ne-'],sub:'nuevo',type:'prefix'},
+  {id:'omni-',text:'omni-',variants:['omni-','pan-'],sub:'todo',type:'prefix'},
+  {id:'para-',text:'para-',variants:['para-','par-'],sub:'junto a / más allá',type:'prefix'},
+  {id:'peri-',text:'peri-',variants:['peri-'],sub:'alrededor',type:'prefix'},
+  {id:'poli-',text:'poli-',variants:['poli-','pluri-'],sub:'muchos',type:'prefix'},
+  {id:'pos-',text:'pos-',variants:['pos-','post-'],sub:'después',type:'prefix'},
+  {id:'pre-',text:'pre-',variants:['pre-','prae-'],sub:'antes',type:'prefix'},
+  {id:'pro-',text:'pro-',variants:['pro-'],sub:'a favor / delante',type:'prefix'},
+  {id:'proto-',text:'proto-',variants:['proto-','prot-'],sub:'primero / original',type:'prefix'},
+  {id:'pseudo-',text:'pseudo-',variants:['pseudo-','seudo-'],sub:'falso',type:'prefix'},
+  {id:'re-',text:'re-',variants:['re-','retro-'],sub:'repetición / atrás',type:'prefix'},
+  {id:'semi-',text:'semi-',variants:['semi-','hemi-'],sub:'medio',type:'prefix'},
+  {id:'sin-',text:'sin-',variants:['sin-','sim-','sil-'],sub:'junto / con',type:'prefix'},
+  {id:'sub-',text:'sub-',variants:['sub-','so-','sus-'],sub:'debajo',type:'prefix'},
+  {id:'super-',text:'super-',variants:['super-','supra-','sobre-'],sub:'encima / superior',type:'prefix'},
+  {id:'tele-',text:'tele-',variants:['tele-','tel-'],sub:'lejos',type:'prefix'},
+  {id:'trans-',text:'trans-',variants:['trans-','tra-','tras-'],sub:'a través',type:'prefix'},
+  {id:'tri-',text:'tri-',variants:['tri-'],sub:'tres',type:'prefix'},
+  {id:'ultra-',text:'ultra-',variants:['ultra-'],sub:'extremo / más allá',type:'prefix'},
+  {id:'uni-',text:'uni-',variants:['uni-'],sub:'uno',type:'prefix'},
+  {id:'xeno-',text:'xeno-',variants:['xeno-','xen-'],sub:'extranjero',type:'prefix'},
+  {id:'acro',text:'acro',variants:['acro','acr'],sub:'extremo / altura (gr.)',type:'root'},
+  {id:'acuo',text:'acuo',variants:['acuo','acua','acui'],sub:'agua (lat.)',type:'root'},
+  {id:'aer',text:'aer',variants:['aer','aero'],sub:'aire (gr.)',type:'root'},
+  {id:'agr',text:'agr',variants:['agr','agri','agro'],sub:'campo (lat.)',type:'root'},
+  {id:'alg',text:'alg',variants:['alg','algo'],sub:'dolor (gr.)',type:'root'},
+  {id:'antr',text:'antr',variants:['antr','antrop','antropo'],sub:'ser humano (gr.)',type:'root'},
+  {id:'arqu',text:'arqu',variants:['arqu','arque','arqueo'],sub:'antiguo / mando (gr.)',type:'root'},
+  {id:'astr',text:'astr',variants:['astr','astro'],sub:'estrella (gr.)',type:'root'},
+  {id:'biblio',text:'biblio',variants:['biblio','bibl'],sub:'libro (gr.)',type:'root'},
+  {id:'bio',text:'bio',variants:['bio','bi'],sub:'vida (gr.)',type:'root'},
+  {id:'bot',text:'bot',variants:['bot','bota','botano'],sub:'planta (gr.)',type:'root'},
+  {id:'cardio',text:'cardio',variants:['cardio','cardi'],sub:'corazón (gr.)',type:'root'},
+  {id:'carn',text:'carn',variants:['carn','carni'],sub:'carne (lat.)',type:'root'},
+  {id:'cef',text:'cef',variants:['cef','cefal','cefalo'],sub:'cabeza (gr.)',type:'root'},
+  {id:'civ',text:'civ',variants:['civ','civi'],sub:'ciudadano (lat.)',type:'root'},
+  {id:'cosm',text:'cosm',variants:['cosm','cosmo'],sub:'universo / orden (gr.)',type:'root'},
+  {id:'crat',text:'crat',variants:['crat','craci'],sub:'poder / gobierno (gr.)',type:'root'},
+  {id:'crip',text:'crip',variants:['crip','cripto'],sub:'oculto (gr.)',type:'root'},
+  {id:'cromo',text:'cromo',variants:['cromo','crom'],sub:'color (gr.)',type:'root'},
+  {id:'crono',text:'crono',variants:['crono','cron'],sub:'tiempo (gr.)',type:'root'},
+  {id:'cult',text:'cult',variants:['cult','culti'],sub:'cultivar (lat.)',type:'root'},
+  {id:'dem',text:'dem',variants:['dem','demo'],sub:'pueblo (gr.)',type:'root'},
+  {id:'derm',text:'derm',variants:['derm','derma','dermato'],sub:'piel (gr.)',type:'root'},
+  {id:'din',text:'din',variants:['din','dina','dinamo'],sub:'fuerza (gr.)',type:'root'},
+  {id:'duc',text:'duc',variants:['duc','duct'],sub:'conducir (lat.)',type:'root'},
+  {id:'ec',text:'ec',variants:['ec','eco'],sub:'casa / hábitat (gr.)',type:'root'},
+  {id:'electr',text:'electr',variants:['electr','electro'],sub:'eléctrico (gr.)',type:'root'},
+  {id:'etno',text:'etno',variants:['etno','etn'],sub:'pueblo / raza (gr.)',type:'root'},
+  {id:'fag',text:'fag',variants:['fag','fago'],sub:'comer (gr.)',type:'root'},
+  {id:'fil',text:'fil',variants:['fil','filo'],sub:'amor (gr.)',type:'root'},
+  {id:'fisio',text:'fisio',variants:['fisio','fisi'],sub:'naturaleza (gr.)',type:'root'},
+  {id:'fob',text:'fob',variants:['fob','fobo'],sub:'miedo (gr.)',type:'root'},
+  {id:'fon',text:'fon',variants:['fon','fono'],sub:'sonido (gr.)',type:'root'},
+  {id:'form',text:'form',variants:['form','formo'],sub:'forma (lat.)',type:'root'},
+  {id:'foto',text:'foto',variants:['foto','fot'],sub:'luz (gr.)',type:'root'},
+  {id:'fract',text:'fract',variants:['fract','frag'],sub:'romper (lat.)',type:'root'},
+  {id:'gen',text:'gen',variants:['gen','geno','geni'],sub:'origen / nacer (gr.)',type:'root'},
+  {id:'geo',text:'geo',variants:['geo','ge'],sub:'tierra (gr.)',type:'root'},
+  {id:'graf',text:'graf',variants:['graf','grafo','grafi'],sub:'escribir (gr.)',type:'root'},
+  {id:'gram',text:'gram',variants:['gram','gramo'],sub:'letra / escrito (gr.)',type:'root'},
+  {id:'heli',text:'heli',variants:['heli','helio'],sub:'sol (gr.)',type:'root'},
+  {id:'hem',text:'hem',variants:['hem','hemo','hemato'],sub:'sangre (gr.)',type:'root'},
+  {id:'hidro',text:'hidro',variants:['hidro','hidr'],sub:'agua (gr.)',type:'root'},
+  {id:'hipno',text:'hipno',variants:['hipno','hipn'],sub:'sueño (gr.)',type:'root'},
+  {id:'leg',text:'leg',variants:['leg','legi','lexi'],sub:'ley / leer (lat.)',type:'root'},
+  {id:'lingu',text:'lingu',variants:['lingu','linguo'],sub:'lengua (lat.)',type:'root'},
+  {id:'lith',text:'lith',variants:['lith','lito'],sub:'piedra (gr.)',type:'root'},
+  {id:'log',text:'log',variants:['log','logo'],sub:'razón / estudio (gr.)',type:'root'},
+  {id:'luc',text:'luc',variants:['luc','luci','lumin'],sub:'luz (lat.)',type:'root'},
+  {id:'man',text:'man',variants:['man','mani','manu'],sub:'mano (lat.)',type:'root'},
+  {id:'mar',text:'mar',variants:['mar','mari','marin'],sub:'mar (lat.)',type:'root'},
+  {id:'mater',text:'mater',variants:['mater','matri','matr'],sub:'madre (lat.)',type:'root'},
+  {id:'metr',text:'metr',variants:['metr','metro'],sub:'medida (gr.)',type:'root'},
+  {id:'morf',text:'morf',variants:['morf','morfo'],sub:'forma (gr.)',type:'root'},
+  {id:'mort',text:'mort',variants:['mort','morti'],sub:'muerte (lat.)',type:'root'},
+  {id:'mut',text:'mut',variants:['mut','muta'],sub:'cambio (lat.)',type:'root'},
+  {id:'necr',text:'necr',variants:['necr','necro'],sub:'muerte (gr.)',type:'root'},
+  {id:'neur',text:'neur',variants:['neur','neuro'],sub:'nervio (gr.)',type:'root'},
+  {id:'nom',text:'nom',variants:['nom','nomo','nomin'],sub:'nombre / ley (gr.)',type:'root'},
+  {id:'oftalm',text:'oftalm',variants:['oftalm','oftalmo'],sub:'ojo (gr.)',type:'root'},
+  {id:'onc',text:'onc',variants:['onc','onco'],sub:'tumor (gr.)',type:'root'},
+  {id:'ont',text:'ont',variants:['ont','onto'],sub:'ser / existencia (gr.)',type:'root'},
+  {id:'opt',text:'opt',variants:['opt','opto'],sub:'visión (gr.)',type:'root'},
+  {id:'orto',text:'orto',variants:['orto','ort'],sub:'recto / correcto (gr.)',type:'root'},
+  {id:'paleo',text:'paleo',variants:['paleo','pale'],sub:'antiguo (gr.)',type:'root'},
+  {id:'pat',text:'pat',variants:['pat','pater','patri'],sub:'padre (lat.)',type:'root'},
+  {id:'ped',text:'ped',variants:['ped','pedo','pedi'],sub:'niño / pie (gr./lat.)',type:'root'},
+  {id:'pneum',text:'pneum',variants:['pneum','pneumo','pulmo'],sub:'aire / pulmón (gr.)',type:'root'},
+  {id:'pod',text:'pod',variants:['pod','podo'],sub:'pie (gr.)',type:'root'},
+  {id:'poli2',text:'poli',variants:['poli','polis'],sub:'ciudad (gr.)',type:'root'},
+  {id:'port',text:'port',variants:['port','portu'],sub:'llevar (lat.)',type:'root'},
+  {id:'psic',text:'psic',variants:['psic','psico','psych'],sub:'mente / alma (gr.)',type:'root'},
+  {id:'quim',text:'quim',variants:['quim','quimi','quimo'],sub:'química / materia (gr.)',type:'root'},
+  {id:'rino',text:'rino',variants:['rino','rin'],sub:'nariz (gr.)',type:'root'},
+  {id:'sarc',text:'sarc',variants:['sarc','sarco'],sub:'carne (gr.)',type:'root'},
+  {id:'scrib',text:'scrib',variants:['scrib','script','escrib'],sub:'escribir (lat.)',type:'root'},
+  {id:'soci',text:'soci',variants:['soci','socio'],sub:'sociedad (lat.)',type:'root'},
+  {id:'sol',text:'sol',variants:['sol','soli'],sub:'solo / sol (lat.)',type:'root'},
+  {id:'soma',text:'soma',variants:['soma','somato'],sub:'cuerpo (gr.)',type:'root'},
+  {id:'son',text:'son',variants:['son','soni','sono'],sub:'sonido (lat.)',type:'root'},
+  {id:'spect',text:'spect',variants:['spect','spec'],sub:'mirar (lat.)',type:'root'},
+  {id:'tecn',text:'tecn',variants:['tecn','tecno'],sub:'arte / técnica (gr.)',type:'root'},
+  {id:'teo',text:'teo',variants:['teo','te'],sub:'dios (gr.)',type:'root'},
+  {id:'term',text:'term',variants:['term','termo'],sub:'calor / límite (gr.)',type:'root'},
+  {id:'terr',text:'terr',variants:['terr','terri','terra'],sub:'tierra (lat.)',type:'root'},
+  {id:'tox',text:'tox',variants:['tox','toxi','toxico'],sub:'veneno (gr.)',type:'root'},
+  {id:'urb',text:'urb',variants:['urb','urbi','urban'],sub:'ciudad (lat.)',type:'root'},
+  {id:'vit',text:'vit',variants:['vit','vita','vivi'],sub:'vida (lat.)',type:'root'},
+  {id:'zo',text:'zo',variants:['zo','zoo'],sub:'animal (gr.)',type:'root'},
+  {id:'-able',text:'-able',variants:['-able','-ible'],sub:'capaz de',type:'suffix'},
+  {id:'-al',text:'-al',variants:['-al','-ar'],sub:'relativo a',type:'suffix'},
+  {id:'-ancia',text:'-ancia',variants:['-ancia','-encia'],sub:'cualidad / estado',type:'suffix'},
+  {id:'-ario',text:'-ario',variants:['-ario','-ería'],sub:'relativo / lugar',type:'suffix'},
+  {id:'-ción',text:'-ción',variants:['-ción','-sión','-ión'],sub:'acción / resultado',type:'suffix'},
+  {id:'-cida',text:'-cida',variants:['-cida','-cidio'],sub:'que mata',type:'suffix'},
+  {id:'-cracia',text:'-cracia',variants:['-cracia','-crata'],sub:'gobierno de',type:'suffix'},
+  {id:'-ectomía',text:'-ectomía',variants:['-ectomía'],sub:'extirpación quirúrgica',type:'suffix'},
+  {id:'-emia',text:'-emia',variants:['-emia'],sub:'en la sangre',type:'suffix'},
+  {id:'-fago',text:'-fago',variants:['-fago','-fagia'],sub:'que come',type:'suffix'},
+  {id:'-filia',text:'-filia',variants:['-filia','-filo'],sub:'afición / amor a',type:'suffix'},
+  {id:'-fobia',text:'-fobia',variants:['-fobia','-fobo'],sub:'miedo a',type:'suffix'},
+  {id:'-fono',text:'-fono',variants:['-fono','-fonía'],sub:'que produce sonido',type:'suffix'},
+  {id:'-geno',text:'-geno',variants:['-geno','-génesis'],sub:'que produce / genera',type:'suffix'},
+  {id:'-grafía',text:'-grafía',variants:['-grafía','-grafo','-grama'],sub:'escritura / descripción',type:'suffix'},
+  {id:'-grama',text:'-grama',variants:['-grama','-grafo'],sub:'lo escrito / registro',type:'suffix'},
+  {id:'-ia',text:'-ia',variants:['-ia','-ía'],sub:'cualidad / estado',type:'suffix'},
+  {id:'-ico',text:'-ico',variants:['-ico','-ica','-tico'],sub:'relativo a',type:'suffix'},
+  {id:'-ismo',text:'-ismo',variants:['-ismo'],sub:'doctrina / sistema',type:'suffix'},
+  {id:'-ista',text:'-ista',variants:['-ista'],sub:'seguidor / especialista',type:'suffix'},
+  {id:'-itis',text:'-itis',variants:['-itis'],sub:'inflamación',type:'suffix'},
+  {id:'-ivo',text:'-ivo',variants:['-ivo','-iva','-tivo'],sub:'tendencia / capacidad',type:'suffix'},
+  {id:'-izar',text:'-izar',variants:['-izar','-ificar'],sub:'convertir en',type:'suffix'},
+  {id:'-logía',text:'-logía',variants:['-logía','-logo','-lógico'],sub:'estudio / ciencia de',type:'suffix'},
+  {id:'-manía',text:'-manía',variants:['-manía','-mano'],sub:'obsesión por',type:'suffix'},
+  {id:'-metro',text:'-metro',variants:['-metro','-metría'],sub:'instrumento / medida',type:'suffix'},
+  {id:'-morfo',text:'-morfo',variants:['-morfo','-morfía'],sub:'con forma de',type:'suffix'},
+  {id:'-nomía',text:'-nomía',variants:['-nomía','-nomo'],sub:'ley / ciencia de',type:'suffix'},
+  {id:'-ónimo',text:'-ónimo',variants:['-ónimo','-nimia'],sub:'nombre',type:'suffix'},
+  {id:'-osis',text:'-osis',variants:['-osis'],sub:'proceso / enfermedad',type:'suffix'},
+  {id:'-patía',text:'-patía',variants:['-patía','-pata','-pático'],sub:'enfermedad / sentimiento',type:'suffix'},
+  {id:'-plastia',text:'-plastia',variants:['-plastia'],sub:'reparación quirúrgica',type:'suffix'},
+  {id:'-plegia',text:'-plegia',variants:['-plegia','-plejia'],sub:'parálisis',type:'suffix'},
+  {id:'-scopio',text:'-scopio',variants:['-scopio','-scopia'],sub:'instrumento de observación',type:'suffix'},
+  {id:'-sofía',text:'-sofía',variants:['-sofía','-sofo'],sub:'sabiduría',type:'suffix'},
+  {id:'-teca',text:'-teca',variants:['-teca'],sub:'lugar de depósito',type:'suffix'},
+  {id:'-terapia',text:'-terapia',variants:['-terapia','-terápico'],sub:'tratamiento',type:'suffix'},
+  {id:'-tomía',text:'-tomía',variants:['-tomía','-tomo'],sub:'corte / disección',type:'suffix'},
+  {id:'-voro',text:'-voro',variants:['-voro','-vora'],sub:'que se alimenta de',type:'suffix'},
+];
+
+const SUGGESTIONS=[
+  {word:'psicología',pieces:['psic','-logía'],hint:'Ciencia que estudia la mente y el comportamiento.'},
+  {word:'bioterapia',pieces:['bio','-terapia'],hint:'Tratamiento que usa mecanismos biológicos naturales.'},
+  {word:'geología',pieces:['geo','-logía'],hint:'Ciencia que estudia la composición de la Tierra.'},
+  {word:'fotografía',pieces:['foto','-grafía'],hint:'Técnica de capturar imágenes con luz.'},
+  {word:'microscopio',pieces:['micro-','-scopio'],hint:'Instrumento para observar lo muy pequeño.'},
+  {word:'cronómetro',pieces:['crono','-metro'],hint:'Instrumento que mide el tiempo con precisión.'},
+  {word:'bibliofilia',pieces:['biblio','-filia'],hint:'Amor o afición especial por los libros.'},
+  {word:'neurología',pieces:['neur','-logía'],hint:'Rama médica que estudia el sistema nervioso.'},
+  {word:'termómetro',pieces:['term','-metro'],hint:'Instrumento para medir la temperatura.'},
+  {word:'cardiología',pieces:['cardio','-logía'],hint:'Especialidad médica del corazón.'},
+  {word:'hidrofobia',pieces:['hidro','-fobia'],hint:'Miedo o aversión al agua.'},
+  {word:'sociología',pieces:['soci','-logía'],hint:'Ciencia que estudia las sociedades humanas.'},
+  {word:'dermatología',pieces:['derm','-logía'],hint:'Especialidad médica de la piel.'},
+  {word:'ecología',pieces:['ec','-logía'],hint:'Estudio de las relaciones entre seres vivos y su entorno.'},
+  {word:'arqueología',pieces:['arqu','-logía'],hint:'Estudio de civilizaciones a través de sus restos materiales.'},
+  {word:'criptografía',pieces:['crip','-grafía'],hint:'Arte de escribir en clave secreta.'},
+  {word:'autobiografía',pieces:['auto-','bio','-grafía'],hint:'Relato de la propia vida escrito por uno mismo.'},
+  {word:'cosmología',pieces:['cosm','-logía'],hint:'Rama que estudia el origen y estructura del universo.'},
+  {word:'antropología',pieces:['antr','-logía'],hint:'Ciencia que estudia al ser humano en su diversidad.'},
+  {word:'termofobia',pieces:['term','-fobia'],hint:'Miedo al calor o las temperaturas elevadas.'},
+  {word:'neología',pieces:['neo-','-logía'],hint:'Estudio de palabras nuevas en un idioma.'},
+  {word:'demografía',pieces:['dem','-grafía'],hint:'Estudio estadístico de las poblaciones humanas.'},
+  {word:'fonología',pieces:['fon','-logía'],hint:'Estudio de los sonidos del lenguaje.'},
+  {word:'antídoto',pieces:['anti-','tox'],hint:'Sustancia que contrarresta un veneno.'},
+  {word:'heliocéntrico',pieces:['heli','cosm'],hint:'Sistema donde el Sol ocupa el centro.'},
+];
+
+// ── STATE ──────────────────────────────────────────────
+let currentPlayer='';
+let wordList=[];
+let points=0;
+let buildSlots=[],filterType='all',checking=false;
+let dragSrc=null,dragFromZone=false;
+let touchPiece=null,touchClone=null,touchFromZone=false,touchId=null;
+let rankData=[];
+let activeVariants={};
+
+// ── PLAYER SESSION ─────────────────────────────────────
+function startSession(){
+  const name=document.getElementById('welcome-input').value.trim();
+  const err=document.getElementById('welcome-err');
+  if(!name){err.className='welcome-err show';return;}
+  err.className='welcome-err';
+  currentPlayer=name;
+  try{localStorage.setItem(LS_PLAYER,name);}catch(e){}
+  applyPlayer();
+}
+
+function applyPlayer(){
+  document.getElementById('overlay').classList.add('hidden');
+  // load this player's data
+  try{
+    const w=localStorage.getItem(LS_WORDS+currentPlayer);
+    wordList=w?JSON.parse(w):[];
+    const p=localStorage.getItem(LS_PTS+currentPlayer);
+    points=p?parseInt(p):0;
+  }catch(e){wordList=[];points=0;}
+  // update header
+  const initials=currentPlayer.split(' ').map(s=>s[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('player-avatar').textContent=initials;
+  document.getElementById('player-name-display').textContent=currentPlayer;
+  document.getElementById('pts').textContent=points;
+  document.getElementById('sidebar-player').textContent='Lista de '+currentPlayer;
+  renderWordList();
+  loadRanking();
+}
+
+function changePlayer(){
+  // save current first
+  saveToStorage();
+  currentPlayer='';
+  wordList=[];points=0;buildSlots=[];
+  renderZone();renderWordList();clearFb();
+  document.getElementById('welcome-input').value='';
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function saveToStorage(){
+  if(!currentPlayer)return;
+  try{
+    localStorage.setItem(LS_WORDS+currentPlayer,JSON.stringify(wordList));
+    localStorage.setItem(LS_PTS+currentPlayer,String(points));
+  }catch(e){}
+}
+
+// ── TABS ───────────────────────────────────────────────
+function switchTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='sugerencias')loadSuggestions();
+  if(id==='ranking')renderRanking();
+}
+
+function setFilter(type,btn){
+  filterType=type;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderPalette();
+}
+
+// ── PALETTE ────────────────────────────────────────────
+function renderPalette(){
+  const q=(document.getElementById('search-p')||{value:''}).value.toLowerCase();
+  const groups=[{label:'Prefijos',type:'prefix'},{label:'Raíces',type:'root'},{label:'Sufijos',type:'suffix'}];
+  const el=document.getElementById('palette');
+  el.innerHTML=groups.filter(g=>filterType==='all'||filterType===g.type).map(g=>{
+    const pieces=PIECES.filter(p=>p.type===g.type&&(!q||p.variants.some(v=>v.toLowerCase().includes(q))||p.sub.toLowerCase().includes(q)));
+    if(!pieces.length)return'';
+    return`<div class="grow"><span class="gtag">${g.label}</span>${pieces.map(p=>pieceHTML(p,false)).join('')}</div>`;
+  }).join('');
+  el.querySelectorAll('.piece').forEach(addDrag);
+}
+
+function getAV(pid){
+  const p=PIECES.find(x=>x.id===pid);
+  return p?(activeVariants[pid]||p.variants[0]):'';
+}
+
+function pieceHTML(p,inZone){
+  const av=getAV(p.id);
+  const multi=p.variants.length>1;
+  const vbtns=multi?`<div class="piece-variants">${p.variants.map(v=>`<span class="vbtn${av===v?' active':''}" onclick="setV('${p.id}','${v.replace(/'/g,"\\'")}',event)">${v}</span>`).join('')}</div>`:'';
+  return`<div class="piece ${p.type}" draggable="true" data-id="${p.id}" data-from-zone="${inZone}">
+    ${inZone?`<span class="prm" onclick="rmZone('${p.id}')">×</span>`:''}
+    <span class="pt">${av}</span>
+    <span class="pb">${p.sub}</span>
+    ${vbtns}
+  </div>`;
+}
+
+function setV(pid,v,e){
+  e.stopPropagation();
+  activeVariants[pid]=v;
+  renderPalette();renderZone();updateHint();
+}
+
+// ── DRAG & DROP ────────────────────────────────────────
+function addDrag(el){
+  el.addEventListener('dragstart',e=>{
+    dragSrc=el.dataset.id;dragFromZone=el.dataset.fromZone==='true';
+    setTimeout(()=>el.classList.add('dragging'),0);
+    e.dataTransfer.effectAllowed='copy';
+  });
+  el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+  el.addEventListener('touchstart',ts,{passive:true});
+  el.addEventListener('touchmove',tm,{passive:false});
+  el.addEventListener('touchend',te,{passive:true});
+}
+
+function ts(e){
+  if(e.target.classList.contains('vbtn'))return;
+  touchPiece=e.currentTarget;touchId=touchPiece.dataset.id;
+  touchFromZone=touchPiece.dataset.fromZone==='true';
+  const r=touchPiece.getBoundingClientRect();
+  touchClone=touchPiece.cloneNode(true);
+  touchClone.style.cssText=`position:fixed;top:${r.top}px;left:${r.left}px;width:${r.width}px;opacity:.85;pointer-events:none;z-index:9999;background:#fff;border-radius:10px;border:1px solid #ccc;padding:7px 12px;`;
+  document.body.appendChild(touchClone);
+}
+function tm(e){
+  e.preventDefault();if(!touchClone)return;
+  const t=e.touches[0];
+  touchClone.style.top=(t.clientY-32)+'px';touchClone.style.left=(t.clientX-44)+'px';
+  const z=document.getElementById('build-zone'),r=z.getBoundingClientRect();
+  z.classList.toggle('over',t.clientX>r.left&&t.clientX<r.right&&t.clientY>r.top&&t.clientY<r.bottom);
+}
+function te(e){
+  if(!touchClone)return;
+  touchClone.remove();touchClone=null;
+  document.getElementById('build-zone').classList.remove('over');
+  const t=e.changedTouches[0],z=document.getElementById('build-zone'),r=z.getBoundingClientRect();
+  if(t.clientX>r.left&&t.clientX<r.right&&t.clientY>r.top&&t.clientY<r.bottom&&!touchFromZone)addZ(touchId);
+  touchPiece=null;touchId=null;touchFromZone=false;
+}
+
+const zone=document.getElementById('build-zone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('over');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('over'));
+zone.addEventListener('drop',e=>{
+  e.preventDefault();zone.classList.remove('over');
+  if(!dragSrc||dragFromZone)return;
+  addZ(dragSrc);
+});
+
+function addZ(id){
+  const p=PIECES.find(x=>x.id===id);if(!p)return;
+  if(buildSlots.some(s=>s.id===id))return;
+  buildSlots.push(p);renderZone();clearFb();updateHint();
+}
+function rmZone(id){buildSlots=buildSlots.filter(s=>s.id!==id);renderZone();clearFb();updateHint();}
+function renderZone(){
+  const z=document.getElementById('build-zone');
+  if(!buildSlots.length){z.innerHTML='<span class="empty-hint">Arrastra piezas aquí para construir una palabra</span>';return;}
+  z.innerHTML=buildSlots.map(p=>pieceHTML(p,true)).join('');
+  z.querySelectorAll('.piece').forEach(addDrag);
+}
+function clearZone(){buildSlots=[];renderZone();clearFb();updateHint();}
+function clearFb(){const f=document.getElementById('feedback');f.className='fb';f.textContent='';}
+function showFb(msg,type){const f=document.getElementById('feedback');f.textContent=msg;f.className='fb show '+type;}
+function updateHint(){
+  const hb=document.getElementById('hint-bar');
+  if(!buildSlots.length){hb.className='hint-bar';return;}
+  const raw=buildSlots.map(p=>getAV(p.id)).join('');
+  hb.textContent=`Combinación: "${raw}" — la IA ajustará vocales de unión si hace falta.`;
+  hb.className='hint-bar show';
+}
+
+// ── CHECK WORD ─────────────────────────────────────────
+async function checkWord(){
+  if(checking)return;
+  if(!currentPlayer){showFb('Identifícate primero para jugar.','bad');return;}
+  if(!buildSlots.length){showFb('Añade al menos una pieza.','bad');return;}
+  const variants=buildSlots.map(p=>getAV(p.id));
+  const combo=variants.join('');
+  const breakdown=buildSlots.map(p=>`${getAV(p.id)} (${p.sub})`).join(' + ');
+  if(wordList.some(w=>w.word.toLowerCase()===combo.toLowerCase())){
+    showFb(`Ya tienes "${combo}" en tu lista. ¡Prueba otra!`,'bad');return;
+  }
+  checking=true;showFb('Comprobando con la IA...','bad');
+  try{
+    const resp=await fetch('/.netlify/functions/api',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:MODEL,max_tokens:400,messages:[{role:'user',content:`Un alumno combinó estas piezas: ${breakdown}. La combinación literal es: "${combo}".
+Determina si forman una palabra real en español, aunque las formas no encajen exactamente (ej: "psic"+"logía" → "psicología" añadiendo vocal "o").
+Responde SOLO JSON sin texto ni backticks:
+{"valida":true/false,"palabra_correcta":"la palabra real en español con ajustes fonéticos necesarios","fue_ajustada":true/false,"ajuste":"qué cambio fonético se hizo, máx 10 palabras, o null","explicacion":"definición breve, máx 15 palabras","puntos":1-5}`}]})
+    });
+    const data=await resp.json();
+    const txt=data.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim();
+    const obj=JSON.parse(txt);
+    if(obj.valida){
+      const pts=obj.puntos||2;
+      points+=pts;
+      document.getElementById('pts').textContent=points;
+      const word=obj.palabra_correcta||combo;
+      let msg=`✓ "${word}" es válida! +${pts} pts · ${obj.explicacion}`;
+      if(obj.fue_ajustada&&obj.ajuste)msg+=` (Ajuste: ${obj.ajuste})`;
+      wordList.unshift({word,breakdown,pts});
+      saveToStorage();
+      renderWordList();showFb(msg,'ok');
+      buildSlots=[];renderZone();updateHint();
+    } else {
+      showFb(`✗ Estas piezas no forman una palabra válida. ${obj.explicacion||''}`, 'bad');
+    }
+  }catch(e){showFb('Error al comprobar. Inténtalo de nuevo.','bad');}
+  checking=false;
+}
+
+// ── WORD LIST ──────────────────────────────────────────
+function renderWordList(){
+  const el=document.getElementById('word-list');
+  const n=wordList.length;
+  document.getElementById('wcount').textContent=n;
+  document.getElementById('count-badge').textContent=n+' '+(n===1?'palabra':'palabras');
+  if(!n){el.innerHTML='<p class="empty">Todavía no has creado ninguna palabra.<br>¡Arrastra piezas y comprueba!</p>';return;}
+  el.innerHTML=wordList.map(w=>`
+    <div class="we">
+      <div><div class="wname">${w.word}</div><div class="wbd">${w.breakdown}</div></div>
+      <div class="wpts">+${w.pts} pts</div>
+    </div>`).join('');
+}
+
+// ── SUGGESTIONS ────────────────────────────────────────
+function loadSuggestions(){
+  const grid=document.getElementById('suggest-grid');
+  const s=[...SUGGESTIONS].sort(()=>Math.random()-.5).slice(0,6);
+  grid.innerHTML=s.map(sg=>`
+    <div class="scard">
+      <div class="scard-word">${sg.word}</div>
+      <div class="scard-pieces">${sg.pieces.map(p=>`<span class="scard-piece">${p}</span>`).join('')}</div>
+      <div class="scard-hint">${sg.hint}</div>
+      <button class="scard-btn" onclick='loadSug(${JSON.stringify(sg)})'>Probar esta combinación</button>
+    </div>`).join('');
+}
+
+function loadSug(s){
+  buildSlots=[];
+  s.pieces.forEach(pid=>{
+    const p=PIECES.find(x=>x.text===pid||x.id===pid||x.variants.includes(pid));
+    if(p&&!buildSlots.some(b=>b.id===p.id))buildSlots.push(p);
+  });
+  document.querySelectorAll('.tab')[0].click();
+  renderZone();updateHint();
+  showFb(`Piezas de "${s.word}" cargadas. ¡Comprueba si funciona!`,'ok');
+}
+
+// ── RANKING ────────────────────────────────────────────
+function saveScore(){
+  if(!currentPlayer)return;
+  const rfb=document.getElementById('rank-fb');
+  if(points===0){rfb.textContent='Consigue al menos 1 punto antes de guardar.';rfb.className='rank-fb show bad';return;}
+  const i=rankData.findIndex(r=>r.name.toLowerCase()===currentPlayer.toLowerCase());
+  if(i>=0){
+    if(points>rankData[i].pts){rankData[i].pts=points;rankData[i].words=wordList.length;rfb.textContent=`Nueva marca: ${points} pts.`;}
+    else{rfb.textContent=`Tu mejor marca sigue siendo ${rankData[i].pts} pts. ¡Sigue jugando!`;}
+  } else {
+    rankData.push({name:currentPlayer,pts:points,words:wordList.length});
+    rfb.textContent=`Puntuación guardada: ${points} pts.`;
+  }
+  rfb.className='rank-fb show ok';
+  try{localStorage.setItem(LS_RANKING,JSON.stringify(rankData));}catch(e){}
+  renderRanking();
+}
+
+function loadRanking(){
+  try{const r=localStorage.getItem(LS_RANKING);if(r)rankData=JSON.parse(r);}catch(e){}
+}
+
+function renderRanking(){
+  const el=document.getElementById('rank-list');
+  if(!rankData.length){el.innerHTML='<p class="empty">Aún no hay puntuaciones guardadas.</p>';return;}
+  const sorted=[...rankData].sort((a,b)=>b.pts-a.pts);
+  const medals=['gold','silver','bronze'];
+  el.innerHTML=sorted.map((r,i)=>`
+    <div class="rank-entry${i===0?' top1':''}${r.name===currentPlayer?' me':''}">
+      <span class="rank-pos ${medals[i]||''}">${i+1}</span>
+      <span class="rank-name-txt">${r.name}${r.name===currentPlayer?' (tú)':''}</span>
+      <span class="rank-stats">${r.words} pal.</span>
+      <span class="rank-pts">${r.pts} pts</span>
+    </div>`).join('');
+}
+
+// ── INIT ───────────────────────────────────────────────
+renderPalette();
+loadSuggestions();
+
+// check if player already known
+try{
+  const saved=localStorage.getItem(LS_PLAYER);
+  if(saved){
+    currentPlayer=saved;
+    document.getElementById('welcome-input').value=saved;
+    applyPlayer();
+  }
+}catch(e){}
+</script>
+</body>
+</html>
